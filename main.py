@@ -2,6 +2,7 @@
 
 import asyncio
 import argparse
+import sys
 from typing import Optional
 from dotenv import load_dotenv
 
@@ -33,7 +34,7 @@ async def main(tickers: Optional[str] = None) -> None:
     if result["error"]:
         logger.error(f"Error: {result['error']}")
         logger.info(f"Program ended at {time.strftime('%Y-%m-%d %H:%M:%S')}")
-        return
+        sys.exit(1)
 
     summary_text = result.get("summary")
     if summary_text is None:

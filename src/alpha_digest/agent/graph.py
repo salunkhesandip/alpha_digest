@@ -18,6 +18,7 @@ from alpha_digest.config import (
     DEFAULT_LOOKBACK_DAYS,
     DEFAULT_NEWS_PER_TICKER,
     DEFAULT_TICKERS,
+    LLM_TIMEOUT,
     logger,
 )
 from alpha_digest.prompts import get_summary_prompt, get_chunk_merge_prompt
@@ -68,6 +69,8 @@ _LLM_MAX_WAIT = 120   # seconds
 
 
 def _is_retryable(exc: BaseException) -> bool:
+    if isinstance(exc, (asyncio.TimeoutError, TimeoutError)):
+        return True
     msg = str(exc).lower()
     return any(code.lower() in msg for code in _RETRYABLE_CODES)
 
@@ -103,11 +106,14 @@ async def _invoke_llm(messages: List) -> Any:
     The underlying google_genai SDK already performs ~5 short retries before
     raising.  This layer adds further attempts with longer waits so that a
     temporary capacity spike does not kill the entire run.
+
+    Each attempt is capped at LLM_TIMEOUT seconds so a hung connection cannot
+    block the event loop indefinitely.
     """
     llm = _get_llm()
     for attempt in range(1, _LLM_MAX_ATTEMPTS + 1):
         try:
-            return await llm.ainvoke(messages)
+            return await asyncio.wait_for(llm.ainvoke(messages), timeout=LLM_TIMEOUT)
         except Exception as exc:
             if attempt == _LLM_MAX_ATTEMPTS or not _is_retryable(exc):
                 raise

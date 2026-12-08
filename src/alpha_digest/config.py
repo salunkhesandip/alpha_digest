@@ -78,7 +78,7 @@ DEFAULT_TICKERS: list[str] = [
     "MSFT",
     "GOOGL",
     "AMZN",
-    "NVDA"
+    "NVDA",
       # Additional tickers
     "AEO",
     "BAC",
