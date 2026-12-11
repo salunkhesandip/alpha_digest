@@ -1,9 +1,11 @@
 """Tests for the alpha_digest agent."""
 
+import asyncio
 import pytest
 from alpha_digest.prompts import get_summary_prompt
 from alpha_digest.states import AgentState
 from alpha_digest.tools import format_data_for_llm
+from alpha_digest.agent import graph
 
 
 @pytest.fixture
@@ -81,6 +83,32 @@ def test_agent_state_with_data(sample_data):
 
     assert len(state["data"]) == 2
     assert state["data"][0]["id"] == "1"
+
+
+def test_llm_invocation_retries_once(monkeypatch):
+    """Gemini failures should produce one initial call and one retry."""
+    calls = 0
+    response = type("Response", (), {"content": "summary"})()
+
+    class FakeLLM:
+        async def ainvoke(self, _messages):
+            nonlocal calls
+            calls += 1
+            if calls == 1:
+                raise RuntimeError("503 UNAVAILABLE")
+            return response
+
+    monkeypatch.setattr(graph, "_get_llm", lambda: FakeLLM())
+
+    async def no_sleep(_seconds):
+        return None
+
+    monkeypatch.setattr(asyncio, "sleep", no_sleep)
+
+    result = asyncio.run(graph._invoke_llm([]))
+
+    assert result is response
+    assert calls == 2
 
 
 if __name__ == "__main__":

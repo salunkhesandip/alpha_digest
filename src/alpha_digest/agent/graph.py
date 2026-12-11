@@ -57,14 +57,15 @@ def _get_llm() -> ChatGoogleGenerativeAI:
             model=DEFAULT_LLM_MODEL,
             temperature=0.7,
             google_api_key=api_key,
+            max_retries=1,
         )
     return _llm_instance
 
 
 _RETRYABLE_CODES = ("503", "429", "UNAVAILABLE", "rate limit", "quota")
 
-_LLM_MAX_ATTEMPTS = 5
-_LLM_BASE_WAIT = 30   # seconds – start higher since the built-in SDK retries already ran
+_LLM_MAX_ATTEMPTS = 2
+_LLM_BASE_WAIT = 30
 _LLM_MAX_WAIT = 120   # seconds
 
 

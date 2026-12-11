@@ -28,7 +28,7 @@ logger = logging.getLogger("alpha_digest")
 logging.getLogger("google_genai.models").setLevel(logging.ERROR)
 
 # LLM Configuration
-DEFAULT_LLM_MODEL = "models/gemini-4-hydrogen"
+DEFAULT_LLM_MODEL = "models/gemini-3.8-flash"
 DEFAULT_TEMPERATURE = 0.7
 
 # Processing Configuration
@@ -41,7 +41,7 @@ MAX_ITEM_LIMIT = 100
 CHUNK_SIZE = 150
 
 # Retry configuration
-MAX_RETRIES = 3
+MAX_RETRIES = 2  # Initial attempt plus one retry
 RETRY_BACKOFF_BASE = 2  # exponential back-off base in seconds
 
 # Prompt Templates
