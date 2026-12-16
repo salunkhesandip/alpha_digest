@@ -49,7 +49,10 @@ DEFAULT_SUMMARY_LENGTH = "3-7 paragraphs"
 
 # Timeouts (in seconds)
 API_TIMEOUT = 30
-LLM_TIMEOUT = 60
+# 120s: when the model is under high demand the response can legitimately
+# take 60-90s.  The previous 60s limit caused the retry attempt to time out
+# silently, surfacing an empty error message (asyncio.TimeoutError → "").
+LLM_TIMEOUT = 120
 
 # Cache TTL (seconds)
 CACHE_TTL = 300  # 5 minutes

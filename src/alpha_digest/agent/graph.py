@@ -109,10 +109,6 @@ def _llm_content_to_text(content: Any) -> str:
 async def _invoke_llm(messages: List) -> Any:
     """Invoke the LLM with application-level exponential-backoff retry.
 
-    The underlying google_genai SDK already performs ~5 short retries before
-    raising.  This layer adds further attempts with longer waits so that a
-    temporary capacity spike does not kill the entire run.
-
     Each attempt is capped at LLM_TIMEOUT seconds so a hung connection cannot
     block the event loop indefinitely.
     """
@@ -121,8 +117,11 @@ async def _invoke_llm(messages: List) -> Any:
         try:
             return await asyncio.wait_for(llm.ainvoke(messages), timeout=LLM_TIMEOUT)
         except Exception as exc:
+            # asyncio.TimeoutError stringifies to "" — make it explicit.
+            if isinstance(exc, (asyncio.TimeoutError, TimeoutError)) and not str(exc):
+                exc = TimeoutError(f"LLM request timed out after {LLM_TIMEOUT}s")
             if attempt == _LLM_MAX_ATTEMPTS or not _is_retryable(exc):
-                raise
+                raise exc
             wait = min(_LLM_BASE_WAIT * (2 ** (attempt - 1)), _LLM_MAX_WAIT)
             logger.warning(
                 "_invoke_llm: attempt %d/%d failed (%s). Retrying in %ds…",
