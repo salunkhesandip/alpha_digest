@@ -62,7 +62,13 @@ MISSING_API_KEY_ERROR = (
 # ── Finnhub ───────────────────────────────────────────────────────────────
 FINNHUB_BASE_URL = "https://finnhub.io/api/v1"
 DEFAULT_LOOKBACK_DAYS = 1
-DEFAULT_NEWS_PER_TICKER = 30
+DEFAULT_NEWS_PER_TICKER = 10
+
+# Hard cap on total articles sent to the LLM across all tickers.
+# Keeps the input within a single LLM call (CHUNK_SIZE=150) so we never
+# fan out to parallel chunk calls.  Articles are ranked by relevance before
+# trimming, so the most signal-rich content is always preserved.
+MAX_TOTAL_ARTICLES = 100
 
 # Relevance filtering — Finnhub's "related" field is very broad, so many
 # returned articles are only tangentially related to the queried ticker.

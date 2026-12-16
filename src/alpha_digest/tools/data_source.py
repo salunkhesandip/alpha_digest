@@ -14,6 +14,7 @@ from alpha_digest.config import (
     FINNHUB_BASE_URL,
     DEFAULT_TICKERS,
     MAX_RETRIES,
+    MAX_TOTAL_ARTICLES,
     MIN_RELEVANCE_SCORE,
     RETRY_BACKOFF_BASE,
     logger,
@@ -535,6 +536,16 @@ def fetch_news_for_tickers(
             logger.info("    %s: %d -> %d (removed %d)", sym, init_cnt, final_cnt, init_cnt - final_cnt)
         else:
             logger.debug("    %s: %d (no change)", sym, init_cnt)
+
+    # Apply a global article cap to guarantee a single LLM call.
+    # Sort by relevance descending so the most signal-rich content survives.
+    if MAX_TOTAL_ARTICLES and len(all_articles) > MAX_TOTAL_ARTICLES:
+        all_articles.sort(key=lambda a: a.get("_relevance", 0.1), reverse=True)
+        all_articles = all_articles[:MAX_TOTAL_ARTICLES]
+        logger.info(
+            "Global article cap: trimmed to top %d articles by relevance",
+            MAX_TOTAL_ARTICLES,
+        )
 
     return all_articles
 

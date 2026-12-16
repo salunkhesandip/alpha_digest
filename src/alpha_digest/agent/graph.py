@@ -73,6 +73,11 @@ def _is_retryable(exc: BaseException) -> bool:
     if isinstance(exc, (asyncio.TimeoutError, TimeoutError)):
         return True
     msg = str(exc).lower()
+    # Daily free-tier quota exhaustion cannot recover within the run window
+    # (the API reports a retry delay of hours).  Fail fast so we don't burn
+    # more quota units on pointless retries.
+    if "per day" in msg or "day limit" in msg or "requestsperdayper" in msg.replace("-", "").replace("_", ""):
+        return False
     return any(code.lower() in msg for code in _RETRYABLE_CODES)
 
 
@@ -230,7 +235,7 @@ async def process_node(state: AgentState) -> dict:
             response = await _invoke_llm([HumanMessage(content=prompt)])
             summary = _llm_content_to_text(response.content)
         else:
-            # Parallel chunk calls → single merge call
+            # Sequential chunk calls → single merge call
             num_chunks = (len(blocks) + CHUNK_SIZE - 1) // CHUNK_SIZE
             logger.info(
                 "Very large input (%d blocks) – %d parallel chunks of %d",
@@ -245,9 +250,11 @@ async def process_node(state: AgentState) -> dict:
                 )
                 for start in range(0, len(blocks), CHUNK_SIZE)
             ]
-            chunk_responses = await asyncio.gather(
-                *[_invoke_llm([HumanMessage(content=p)]) for p in chunk_prompts]
-            )
+            # Invoke LLM on chunks sequentially to avoid simultaneous API
+            # requests that trigger 503 overload errors.
+            chunk_responses = []
+            for p in chunk_prompts:
+                chunk_responses.append(await _invoke_llm([HumanMessage(content=p)]))
             partial_summaries = [_llm_content_to_text(r.content) for r in chunk_responses]
 
             merge_prompt = get_chunk_merge_prompt(
