@@ -2,6 +2,7 @@
 
 import asyncio
 import pytest
+from alpha_digest.config import DEFAULT_LLM_MODEL
 from alpha_digest.prompts import get_summary_prompt
 from alpha_digest.states import AgentState
 from alpha_digest.tools import format_data_for_llm
@@ -66,6 +67,11 @@ def test_format_empty_data():
     """Test formatting empty data list."""
     formatted = format_data_for_llm([])
     assert "No news articles found for the requested tickers." in formatted
+
+
+def test_default_llm_model_is_available():
+    """The default model should match the API's documented replacement."""
+    assert DEFAULT_LLM_MODEL == "models/gemini-3.8-flash"
 
 
 def test_agent_state():

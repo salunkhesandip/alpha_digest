@@ -54,7 +54,7 @@ def _get_llm() -> ChatGoogleGenerativeAI:
     global _llm_instance
     if _llm_instance is None:
         api_key = get_api_key()
-        model = os.getenv("LLM_MODEL", DEFAULT_LLM_MODEL)
+        model = os.getenv("LLM_MODEL", "").strip() or DEFAULT_LLM_MODEL
         logger.info("Using LLM model: %s", model)
         _llm_instance = ChatGoogleGenerativeAI(
             model=model,

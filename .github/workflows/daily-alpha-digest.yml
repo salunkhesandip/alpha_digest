@@ -42,6 +42,7 @@ jobs:
           GMAIL_CREDENTIALS_JSON_B64: ${{ secrets.GMAIL_CREDENTIALS_JSON_B64 }}
           GMAIL_TOKEN_JSON_B64: ${{ secrets.GMAIL_TOKEN_JSON_B64 }}
           TICKERS: ${{ vars.ALPHA_DIGEST_TICKERS }}
+          LLM_MODEL: ${{ vars.LLM_MODEL }}
           EDGE_TTS_VOICE: ${{ vars.EDGE_TTS_VOICE }}
           GMAIL_OAUTH_ENABLED: ${{ vars.GMAIL_OAUTH_ENABLED }}
           GMAIL_OAUTH_FLOW: ${{ vars.GMAIL_OAUTH_FLOW }}
