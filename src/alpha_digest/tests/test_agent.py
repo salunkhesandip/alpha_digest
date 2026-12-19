@@ -104,7 +104,7 @@ def test_llm_invocation_retries_once(monkeypatch):
                 raise RuntimeError("503 UNAVAILABLE")
             return response
 
-    monkeypatch.setattr(graph, "_get_llm", lambda: FakeLLM())
+    monkeypatch.setattr(graph, "_get_llm", lambda _model=None: FakeLLM())
 
     async def no_sleep(_seconds):
         return None

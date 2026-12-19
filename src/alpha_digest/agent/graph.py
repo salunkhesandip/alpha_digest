@@ -16,6 +16,7 @@ from alpha_digest.config import (
     CHUNK_SIZE,
     DEFAULT_LLM_MODEL,
     DEFAULT_TEMPERATURE,
+    LLM_FALLBACK_MODELS,
     DEFAULT_LOOKBACK_DAYS,
     DEFAULT_NEWS_PER_TICKER,
     DEFAULT_TICKERS,
@@ -46,31 +47,25 @@ RESP_TELEGRAM_STATUS = "telegram_status"
 
 
 # ── Helper: LLM singleton ───────────────────────────────────────────────
-_llm_instance: ChatGoogleGenerativeAI | None = None
+_llm_instances: dict[str, ChatGoogleGenerativeAI] = {}
 
 
-def _get_llm() -> ChatGoogleGenerativeAI:
-    """Return a cached LLM instance."""
-    global _llm_instance
-    if _llm_instance is None:
+def _get_llm(model: str | None = None) -> ChatGoogleGenerativeAI:
+    """Return a cached LLM instance for the requested model."""
+    selected_model = model or os.getenv("LLM_MODEL", "").strip() or DEFAULT_LLM_MODEL
+    if selected_model not in _llm_instances:
         api_key = get_api_key()
-        model = os.getenv("LLM_MODEL", "").strip() or DEFAULT_LLM_MODEL
-        logger.info("Using LLM model: %s", model)
-        _llm_instance = ChatGoogleGenerativeAI(
-            model=model,
+        logger.info("Using LLM model: %s", selected_model)
+        _llm_instances[selected_model] = ChatGoogleGenerativeAI(
+            model=selected_model,
             temperature=DEFAULT_TEMPERATURE,
             google_api_key=api_key,
             max_retries=1,
         )
-    return _llm_instance
+    return _llm_instances[selected_model]
 
 
 _RETRYABLE_CODES = ("503", "429", "UNAVAILABLE", "rate limit", "quota")
-
-_LLM_MAX_ATTEMPTS = 2
-_LLM_BASE_WAIT = 30
-_LLM_MAX_WAIT = 120   # seconds
-
 
 def _is_retryable(exc: BaseException) -> bool:
     if isinstance(exc, (asyncio.TimeoutError, TimeoutError)):
@@ -110,30 +105,44 @@ def _llm_content_to_text(content: Any) -> str:
 
 
 async def _invoke_llm(messages: List) -> Any:
-    """Invoke the LLM with application-level exponential-backoff retry.
+    """Invoke one model, then fall back once when capacity or availability fails."""
+    configured_primary = os.getenv("LLM_MODEL", "").strip() or DEFAULT_LLM_MODEL
+    configured_fallbacks = [
+        item.strip()
+        for item in os.getenv("LLM_FALLBACK_MODELS", "").split(",")
+        if item.strip()
+    ]
+    models = [configured_primary]
+    models.extend(configured_fallbacks or list(LLM_FALLBACK_MODELS))
+    models = list(dict.fromkeys(models))
 
-    Each attempt is capped at LLM_TIMEOUT seconds so a hung connection cannot
-    block the event loop indefinitely.
-    """
-    llm = _get_llm()
-    for attempt in range(1, _LLM_MAX_ATTEMPTS + 1):
+    last_error: Exception | None = None
+    for model_index, model in enumerate(models):
         try:
+            llm = _get_llm(model)
             return await asyncio.wait_for(llm.ainvoke(messages), timeout=LLM_TIMEOUT)
         except Exception as exc:
-            # asyncio.TimeoutError stringifies to "" — make it explicit.
             if isinstance(exc, (asyncio.TimeoutError, TimeoutError)) and not str(exc):
                 exc = TimeoutError(f"LLM request timed out after {LLM_TIMEOUT}s")
-            if attempt == _LLM_MAX_ATTEMPTS or not _is_retryable(exc):
-                raise exc
-            wait = min(_LLM_BASE_WAIT * (2 ** (attempt - 1)), _LLM_MAX_WAIT)
-            logger.warning(
-                "_invoke_llm: attempt %d/%d failed (%s). Retrying in %ds…",
-                attempt,
-                _LLM_MAX_ATTEMPTS,
-                exc,
-                wait,
+            last_error = exc
+            msg = str(exc).lower()
+            availability_error = (
+                _is_retryable(exc)
+                or "not_found" in msg
+                or "404" in msg
             )
-            await asyncio.sleep(wait)
+            if not availability_error:
+                raise exc
+            if model_index == len(models) - 1:
+                raise exc
+            logger.warning(
+                "_invoke_llm: model %s failed (%s). Falling back to %s…",
+                model,
+                exc,
+                models[model_index + 1],
+            )
+            await asyncio.sleep(2)
+    raise last_error or RuntimeError("LLM invocation failed")
 
 
 # ── Graph nodes ──────────────────────────────────────────────────────────

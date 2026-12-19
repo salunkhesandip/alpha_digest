@@ -28,9 +28,12 @@ logger = logging.getLogger("alpha_digest")
 logging.getLogger("google_genai.models").setLevel(logging.ERROR)
 
 # LLM Configuration
-# The API reports gemini-2.0-flash as unavailable and directs callers to
-# gemini-3.8-flash.  Use the fully-qualified model name accepted by Google GenAI.
+# Stable primary model; lighter Flash-Lite fallbacks reduce 503 failures.
 DEFAULT_LLM_MODEL = "models/gemini-3.8-flash"
+LLM_FALLBACK_MODELS = (
+    "models/gemini-3.5-flash-lite",
+    "models/gemini-3.1-flash-lite",
+)
 DEFAULT_TEMPERATURE = 0.7
 
 # Processing Configuration
