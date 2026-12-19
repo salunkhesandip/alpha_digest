@@ -28,7 +28,11 @@ logger = logging.getLogger("alpha_digest")
 logging.getLogger("google_genai.models").setLevel(logging.ERROR)
 
 # LLM Configuration
-DEFAULT_LLM_MODEL = "models/gemini-4-hydrogen"
+# Use gemini-2.0-flash: stable production model with 1500 req/day free-tier
+# quota and high availability, unlike gemini-4-hydrogen which is a preview
+# model with severe capacity limits (persistent 503 "high demand" errors).
+# Override with the LLM_MODEL environment variable if needed.
+DEFAULT_LLM_MODEL = "gemini-2.0-flash"
 DEFAULT_TEMPERATURE = 0.7
 
 # Processing Configuration

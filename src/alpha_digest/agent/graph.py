@@ -15,6 +15,7 @@ from langgraph.graph import END, StateGraph
 from alpha_digest.config import (
     CHUNK_SIZE,
     DEFAULT_LLM_MODEL,
+    DEFAULT_TEMPERATURE,
     DEFAULT_LOOKBACK_DAYS,
     DEFAULT_NEWS_PER_TICKER,
     DEFAULT_TICKERS,
@@ -53,9 +54,11 @@ def _get_llm() -> ChatGoogleGenerativeAI:
     global _llm_instance
     if _llm_instance is None:
         api_key = get_api_key()
+        model = os.getenv("LLM_MODEL", DEFAULT_LLM_MODEL)
+        logger.info("Using LLM model: %s", model)
         _llm_instance = ChatGoogleGenerativeAI(
-            model=DEFAULT_LLM_MODEL,
-            temperature=0.7,
+            model=model,
+            temperature=DEFAULT_TEMPERATURE,
             google_api_key=api_key,
             max_retries=1,
         )
