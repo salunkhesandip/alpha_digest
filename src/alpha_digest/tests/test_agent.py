@@ -7,6 +7,7 @@ from alpha_digest.prompts import get_summary_prompt
 from alpha_digest.states import AgentState
 from alpha_digest.tools import format_data_for_llm
 from alpha_digest.agent import graph
+from alpha_digest.utils.email import send_summary_email_oauth
 
 
 @pytest.fixture
@@ -89,6 +90,16 @@ def test_agent_state_with_data(sample_data):
 
     assert len(state["data"]) == 2
     assert state["data"][0]["id"] == "1"
+
+
+def test_gmail_oauth_flag_accepts_whitespace_and_case(monkeypatch, tmp_path):
+    """OAuth enablement should not be skipped due to harmless formatting."""
+    monkeypatch.setenv("GMAIL_OAUTH_ENABLED", "  TRUE  ")
+    monkeypatch.setenv("SUMMARY_EMAIL_TO", "test@example.com")
+    monkeypatch.setenv("GMAIL_CREDENTIALS_FILE", str(tmp_path / "missing.json"))
+
+    with pytest.raises(FileNotFoundError):
+        send_summary_email_oauth("summary")
 
 
 def test_llm_invocation_retries_once(monkeypatch):

@@ -2,6 +2,7 @@
 
 import base64
 import os
+import logging
 from datetime import datetime
 from email.mime.audio import MIMEAudio
 from email.mime.multipart import MIMEMultipart
@@ -14,6 +15,7 @@ from google_auth_oauthlib.flow import InstalledAppFlow
 from googleapiclient.discovery import build
 
 GMAIL_SCOPES = ["https://www.googleapis.com/auth/gmail.send"]
+logger = logging.getLogger("alpha_digest")
 
 
 def _authorize_gmail(credentials_file: str) -> Credentials:
@@ -77,15 +79,22 @@ def send_summary_email_oauth(
     Returns:
         Email status: sent or skipped
     """
-    if os.getenv("GMAIL_OAUTH_ENABLED", "false").lower() != "true":
+    oauth_enabled = os.getenv("GMAIL_OAUTH_ENABLED", "false").strip().lower()
+    credentials_file = os.getenv("GMAIL_CREDENTIALS_FILE", "credentials.json")
+    token_file = os.getenv("GMAIL_TOKEN_FILE", "token.json")
+    logger.info(
+        "Gmail environment: oauth=%r recipient_configured=%s credentials_file=%s token_file=%s",
+        oauth_enabled,
+        bool(os.getenv("SUMMARY_EMAIL_TO", "").strip()),
+        os.path.exists(credentials_file),
+        os.path.exists(token_file),
+    )
+    if oauth_enabled != "true":
         return "skipped: GMAIL_OAUTH_ENABLED is not true"
 
     to_email = os.getenv("SUMMARY_EMAIL_TO", "")
     if not to_email:
         raise ValueError("SUMMARY_EMAIL_TO is required when GMAIL_OAUTH_ENABLED=true")
-
-    credentials_file = os.getenv("GMAIL_CREDENTIALS_FILE", "credentials.json")
-    token_file = os.getenv("GMAIL_TOKEN_FILE", "token.json")
 
     if not os.path.exists(credentials_file):
         raise FileNotFoundError(

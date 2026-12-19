@@ -53,7 +53,7 @@ jobs:
           export EDGE_TTS_VOICE="${EDGE_TTS_VOICE:-en-US-AriaNeural}"
           export GMAIL_CREDENTIALS_FILE="credentials.json"
           export GMAIL_TOKEN_FILE="token.json"
-          export GMAIL_OAUTH_ENABLED="${GMAIL_OAUTH_ENABLED:-false}"
+          export GMAIL_OAUTH_ENABLED="$(printf '%s' "${GMAIL_OAUTH_ENABLED:-false}" | tr '[:upper:]' '[:lower:]' | xargs)"
           export SUMMARY_EMAIL_TO="${SUMMARY_EMAIL_TO:-}"
           export GMAIL_OAUTH_FLOW="${GMAIL_OAUTH_FLOW:-local}"
 
