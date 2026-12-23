@@ -230,6 +230,9 @@ _TICKER_NAMES: dict[str, list[str]] = {
     "XOM": ["exxon"],
     "CVX": ["chevron"],
     "CAT": ["caterpillar"],
+    "ETN": ["eaton"],
+    "KMB": ["kimberly-clark", "kimberly clark"],
+    "VST": ["vistra"],
     # Other prominent
     "PLTR": ["palantir"],
     "DELL": ["dell"],
