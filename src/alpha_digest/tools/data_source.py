@@ -199,6 +199,8 @@ _TICKER_NAMES: dict[str, list[str]] = {
     "JPM": ["jpmorgan", "jp morgan"],
     "BAC": ["bank of america"],
     "GS": ["goldman sachs"],
+    "FIG": ["figma"],
+    "FIS": ["fidelity national information services"],
     "BRK.A": ["berkshire"],
     "BRK.B": ["berkshire"],
     # Consumer / retail
@@ -218,6 +220,7 @@ _TICKER_NAMES: dict[str, list[str]] = {
     "PFE": ["pfizer"],
     "ABBV": ["abbvie"],
     "MRK": ["merck"],
+    "ABT": ["abbott", "abbott laboratories"],
     # Telecom
     "T": ["at&t"],
     "VZ": ["verizon"],
@@ -238,6 +241,8 @@ _TICKER_NAMES: dict[str, list[str]] = {
     "SNOW": ["snowflake"],
     "NET": ["cloudflare"],
     "DDOG": ["datadog"],
+    "IONQ": ["ionq"],
+    "QBTS": ["d-wave", "d wave", "quantum computing"],
     # Additional tickers - pharmaceuticals & biotech
     "TEVA": ["teva pharmaceutical"],
     "BMY": ["bristol myers squibb"],
@@ -245,6 +250,7 @@ _TICKER_NAMES: dict[str, list[str]] = {
     "KVUE": ["kenvue"],
     # Additional tickers - energy & utilities
     "PLUG": ["plug power"],
+    "OKLO": ["oklo"],
     "RIVN": ["rivian"],
     "EVRG": ["evercore"],
     "TU": ["tourmaline oil"],
